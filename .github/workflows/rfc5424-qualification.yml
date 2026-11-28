@@ -18,6 +18,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: rsyslog/liblognorm
+          ref: 88bd8d1817def038c540df310403b44ab8121ef7
           path: upstream/liblognorm
 
       - name: Setup .NET
