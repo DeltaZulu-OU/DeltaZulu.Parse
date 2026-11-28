@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   qualify:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -14,26 +18,22 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Regenerate and qualify dependency graph
+      - name: Qualify committed dependency graph
         shell: bash
         run: |
           set -euo pipefail
           test "$(dotnet --version)" = 10.0.404
-          dotnet restore DeltaZulu.Parse.slnx --force-evaluate -p:RestoreLockedMode=false
           dotnet restore DeltaZulu.Parse.slnx --locked-mode
-          for file in $(git ls-files '*packages.lock.json'); do
-            echo "LOCKFILE_BEGIN $file"
-            cat "$file"
-            echo "LOCKFILE_END $file"
-          done
           dotnet package list --outdated --include-transitive --no-restore
           dotnet package list --vulnerable --include-transitive --no-restore
           dotnet build DeltaZulu.Parse.slnx -c Release --no-restore
           dotnet test DeltaZulu.Parse.slnx -c Release --no-build --no-restore
           dotnet pack src/DeltaZulu.Parse/DeltaZulu.Parse.csproj -c Release --no-build --no-restore -o artifacts
+          git diff --exit-code -- '**/packages.lock.json'
+          test -z "$(git ls-files --others --exclude-standard '*packages.lock.json')"
       - uses: actions/upload-artifact@v7
         with:
-          name: dependency-candidate
+          name: dependency-candidate-${{ matrix.os }}
           path: |
             **/packages.lock.json
             artifacts/*.nupkg
