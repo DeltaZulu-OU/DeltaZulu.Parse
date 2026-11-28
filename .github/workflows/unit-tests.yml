@@ -6,6 +6,7 @@ on:
       - '.github/*.yml'
       - '.github/workflows/*.yml'
       - 'Directory.Build.props'
+      - 'global.json'
       - 'Directory.Packages.props'
       - '*.slnx'              # Triggers on any solution file changes without hardcoding the name
       - 'src/**'
@@ -16,6 +17,7 @@ on:
       - '.github/*.yml'
       - '.github/workflows/*.yml'
       - 'Directory.Build.props'
+      - 'global.json'
       - 'Directory.Packages.props'
       - '*.slnx'
       - 'src/**'
@@ -52,7 +54,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
 
       - name: Restore packages
         run: dotnet restore --locked-mode
