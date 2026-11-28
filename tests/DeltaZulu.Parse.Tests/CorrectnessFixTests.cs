@@ -13,6 +13,34 @@ namespace DeltaZulu.Parse.Tests;
 public class CorrectnessFixTests
 {
     [TestMethod]
+    [DataRow("", 0)]
+    [DataRow(".1", 100)]
+    [DataRow(".01", 10)]
+    [DataRow(".001", 1)]
+    [DataRow(".123", 123)]
+    [DataRow(".1239", 123)]
+    [DataRow(".99999999999999999999999999999999999", 999)]
+    [DataRow(".12345678901234567890123456789012345", 123)]
+    [DataRow(".00099999999999999999999999999999999", 0)]
+    public void Rfc5424_UnixMilliseconds_TruncatesWithoutOverflow(string fraction, int milliseconds)
+    {
+        const string rule = """rule=:time %ts:date-rfc5424{"format":"timestamp-unix-ms"}% end""";
+        var (r, j) = TestHelpers.Parse(rule, $"time 2000-03-11T14:15:16{fraction}+01:00 end");
+        Assert.AreEqual(0, r);
+        var expected = new DateTimeOffset(2000, 3, 11, 14, 15, 16, TimeSpan.FromHours(1)).ToUnixTimeMilliseconds() + milliseconds;
+        Assert.AreEqual(expected, j["ts"]!.GetValue<long>());
+    }
+
+    [TestMethod]
+    public void Rfc5424_LongFraction_StringPreservesFullText()
+    {
+        const string timestamp = "2000-03-11T14:15:16.12345678901234567890123456789012345+01:00";
+        var (r, j) = TestHelpers.Parse("rule=:time %ts:date-rfc5424% end", $"time {timestamp} end");
+        Assert.AreEqual(0, r);
+        Assert.AreEqual(timestamp, j["ts"]!.GetValue<string>());
+    }
+
+    [TestMethod]
     [Timeout(10_000, CooperativeCancellation = true)]
     public void Build_DeeplyNestedAlternatives_CompletesQuickly()
     {
