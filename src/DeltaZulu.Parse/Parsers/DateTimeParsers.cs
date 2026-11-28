@@ -484,19 +484,24 @@ internal static class DateTimeParsers
             return ErrorCodes.WrongParser;
         }
 
-        int secfrac;
-        int secfracPrecision;
+        // Consume the complete fraction, but accumulate only millisecond digits.
+        // Additional precision is truncated by the requested unix-ms format.
+        var milliseconds = 0;
         if (len > 0 && s[i] == '.')
         {
             --len;
-            var start = ++i;
-            secfrac = HParseInt(s, ref i, ref len);
-            secfracPrecision = i - start;
-        }
-        else
-        {
-            secfracPrecision = 0;
-            secfrac = 0;
+            ++i;
+            var scale = 100;
+            while (len > 0 && TextRules.IsDigit(s[i]))
+            {
+                if (scale > 0)
+                {
+                    milliseconds += (s[i] - '0') * scale;
+                    scale /= 10;
+                }
+                ++i;
+                --len;
+            }
         }
 
         /* the timezone is required */
@@ -564,24 +569,7 @@ internal static class DateTimeParsers
                 if (data.FmtMode == FormatMode.AsTimestampUnixMs)
                 {
                     timestamp *= 1000;
-                    var div = 1;
-                    if (secfracPrecision == 1)
-                    {
-                        secfrac *= 100;
-                    }
-                    else if (secfracPrecision == 2)
-                    {
-                        secfrac *= 10;
-                    }
-                    else if (secfracPrecision > 3)
-                    {
-                        for (var k = 0; k < secfracPrecision - 3; ++k)
-                        {
-                            div *= 10;
-                        }
-                    }
-
-                    timestamp += secfrac / div;
+                    timestamp += milliseconds;
                 }
                 value = JsonValue.Create(timestamp);
             }
